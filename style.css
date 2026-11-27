@@ -1,0 +1,26 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: #12300f;
+  overflow: hidden;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#jogo {
+  display: block;
+  width: min(100vw, calc(100vh * 768 / 1376));
+  width: min(100vw, calc(100dvh * 768 / 1376));
+  height: auto;
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+}
