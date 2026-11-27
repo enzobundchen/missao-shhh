@@ -16,11 +16,10 @@
 
   const ANCORA = { x: 398, y: 174 };   // nó do rabo no galho
   const MACACO_X = 398;                // o macaco só se move na vertical
-  const Y_TOPO = 215;                  // posição do quadril no galho
-  const Y_BANANAS = 905;               // posição em que alcança as bananas
+  const Y_TOPO = 205;                  // topo do sprite (ponta do rabo) com o macaco no galho
+  const Y_BANANAS = 815;               // posição em que as mãos alcançam as bananas
   const VELOCIDADE_MACACO = 320;       // px/s
   const VIDAS_INICIAIS = 3;
-  const ESCALA = 1.3;                  // tamanho do macaco
 
   // Áreas clicáveis (coordenadas da arte 768x1376)
   const BOTOES = {
@@ -48,6 +47,9 @@
     vitoria: "assets/vitoria.jpg",
     banana: "assets/banana.png",
     descascada: "assets/banana-descascada.png",
+    macacoShhh: "assets/macaco-shhh.png",
+    macacoBanana: "assets/macaco-banana.png",
+    macacoSusto: "assets/macaco-susto.png",
   };
   const img = {};
 
@@ -247,9 +249,11 @@
     // Colisão
     if (estado.tempoInvencivel <= 0 && !estado.recuando) {
       const partes = [
-        { x: MACACO_X, y: estado.macacoY + 30 * ESCALA, r: 22 * ESCALA },  // corpo
-        { x: MACACO_X, y: estado.macacoY + 82 * ESCALA, r: 30 * ESCALA },  // cabeça
-        { x: MACACO_X, y: estado.macacoY - 4 * ESCALA,  r: 18 * ESCALA },  // pés
+        { x: MACACO_X - 36, y: estado.macacoY + 30,  r: 18 },  // pé esquerdo
+        { x: MACACO_X + 36, y: estado.macacoY + 30,  r: 18 },  // pé direito
+        { x: MACACO_X,      y: estado.macacoY + 80,  r: 28 },  // corpo
+        { x: MACACO_X,      y: estado.macacoY + 150, r: 44 },  // cabeça
+        { x: MACACO_X - 20, y: estado.macacoY + 195, r: 20 },  // mão
       ];
       for (const a of estado.animais) {
         if (partes.some(p => Math.hypot(p.x - a.x, p.y - a.y) < p.r + a.tipo.raio * 0.85)) {
@@ -371,108 +375,36 @@
     ctx.restore();
   }
 
-  // Macaquinho desenhado com formas (pendurado de cabeça para baixo pelo rabo)
+  // Macaquinho: sprites recortados da própria arte do jogo.
+  // "rabo" = coluna (no sprite) onde fica o centro do rabo, usada para alinhar no nó do galho.
+  const SPRITES_MACACO = {
+    shhh:   { img: "macacoShhh",   rabo: 58.5 },
+    banana: { img: "macacoBanana", rabo: 58 },
+    susto:  { img: "macacoSusto",  rabo: 82.5 },
+  };
+
   function desenharMacaco(x, y) {
-    const PELO = "#8a5528", CONTORNO = "#3d220e", ROSTO = "#f3c99c", BOCHECHA = "#f19a8a";
     const assustado = estado.tempoSusto > 0;
-    const balanço = assustado ? Math.sin(estado.t * 40) * 6 : Math.sin(estado.t * 2) * 3;
+    const pose = assustado ? SPRITES_MACACO.susto : estado.temBanana ? SPRITES_MACACO.banana : SPRITES_MACACO.shhh;
+    const sprite = img[pose.img];
+    const balanco = assustado ? Math.sin(estado.t * 40) * 0.06 : Math.sin(estado.t * 2) * 0.03;
 
     ctx.save();
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-
-    // Rabo
-    const meioY = (ANCORA.y + y) / 2;
-    ctx.beginPath();
-    ctx.moveTo(ANCORA.x, ANCORA.y);
-    ctx.quadraticCurveTo(ANCORA.x + balanço * 2, meioY, x + balanço, y);
-    ctx.strokeStyle = CONTORNO; ctx.lineWidth = 11; ctx.stroke();
-    ctx.strokeStyle = PELO; ctx.lineWidth = 6; ctx.stroke();
-
-    ctx.translate(balanço, 0);
-    // desenha o corpo 30% maior, a partir do ponto onde o rabo se prende
-    ctx.translate(x, y); ctx.scale(ESCALA, ESCALA); ctx.translate(-x, -y);
-
-    // Pernas para cima
-    for (const s of [-1, 1]) {
-      membro(x + s * 8, y + 8, x + s * 28, y - 10, x + s * 26, y - 16, PELO, CONTORNO);
-      elipse(x + s * 27, y - 18, 10, 7, ROSTO, CONTORNO);
+    // Rabo: estica um pedaço do rabo do próprio sprite desde o nó do galho até o corpo
+    const rs = img.macacoShhh;
+    const comprimento = y + 6 - ANCORA.y;
+    if (comprimento > 0) {
+      ctx.drawImage(rs, 50, 4, 17, 6, x - 8.5, ANCORA.y, 17, comprimento);
     }
-
-    // Corpo
-    elipse(x, y + 32, 21, 28, PELO, CONTORNO);
-    elipse(x, y + 36, 12, 16, ROSTO, null);
-
-    // Braços
-    if (assustado) {
-      for (const s of [-1, 1]) {
-        membro(x + s * 14, y + 50, x + s * 50, y + 80, x + s * 58, y + 112, PELO, CONTORNO);
-        elipse(x + s * 58, y + 114, 8, 8, ROSTO, CONTORNO);
-      }
-    } else if (estado.temBanana) {
-      for (const s of [-1, 1]) {
-        membro(x + s * 14, y + 50, x + s * 34, y + 100, x + s * 16, y + 124, PELO, CONTORNO);
-      }
-    } else {
-      membro(x + 14, y + 50, x + 40, y + 90, x + 34, y + 116, PELO, CONTORNO);
-      elipse(x + 34, y + 118, 8, 8, ROSTO, CONTORNO);
-    }
-
-    // Cabeça
-    for (const s of [-1, 1]) {
-      elipse(x + s * 32, y + 80, 12, 12, PELO, CONTORNO);
-      elipse(x + s * 32, y + 80, 7, 7, ROSTO, null);
-    }
-    elipse(x, y + 82, 31, 30, PELO, CONTORNO);
-    elipse(x - 10, y + 77, 12, 12, ROSTO, null);
-    elipse(x + 10, y + 77, 12, 12, ROSTO, null);
-    elipse(x, y + 94, 20, 14, ROSTO, null);
-
-    // Olhos
-    const ro = assustado ? 8 : 6;
-    for (const s of [-1, 1]) {
-      elipse(x + s * 10, y + 76, ro, ro + 1, "#fff", CONTORNO, 1.5);
-      elipse(x + s * 10, y + 78, 3.5, 4, "#1b0f06", null);
-      elipse(x + s * 10 + 1.2, y + 76.5, 1.2, 1.2, "#fff", null);
-    }
-    // Bochechas
-    ctx.globalAlpha = 0.55;
-    elipse(x - 18, y + 92, 5, 3.5, BOCHECHA, null);
-    elipse(x + 18, y + 92, 5, 3.5, BOCHECHA, null);
-    ctx.globalAlpha = 1;
-    // Narinas
-    elipse(x - 3, y + 89, 1.4, 1.4, CONTORNO, null);
-    elipse(x + 3, y + 89, 1.4, 1.4, CONTORNO, null);
-
-    // Boca
-    ctx.strokeStyle = CONTORNO; ctx.lineWidth = 2.5;
-    if (assustado) {
-      elipse(x, y + 100, 7, 8, "#5a1a10", CONTORNO, 2);
-    } else if (estado.temBanana) {
-      ctx.beginPath(); ctx.arc(x, y + 95, 8, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
-    } else {
-      elipse(x, y + 100, 3, 3, "#5a1a10", null);
-    }
-
-    // Braço com o dedo na boca ("shhh") ou banana nas mãos
-    if (!assustado && !estado.temBanana) {
-      membro(x - 14, y + 50, x - 38, y + 92, x - 8, y + 104, PELO, CONTORNO);
-      elipse(x - 7, y + 104, 7, 6, ROSTO, CONTORNO);
-      ctx.strokeStyle = CONTORNO; ctx.lineWidth = 7;
-      ctx.beginPath(); ctx.moveTo(x - 2, y + 103); ctx.lineTo(x - 1, y + 91); ctx.stroke();
-      ctx.strokeStyle = ROSTO; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(x - 2, y + 103); ctx.lineTo(x - 1, y + 91); ctx.stroke();
-    } else if (estado.temBanana && !assustado) {
-      ctx.drawImage(img.banana, x - 30, y + 104, 60, 60);
-      elipse(x - 16, y + 126, 7, 7, ROSTO, CONTORNO);
-      elipse(x + 16, y + 126, 7, 7, ROSTO, CONTORNO);
-    } else if (estado.temBanana && assustado) {
-      ctx.drawImage(img.banana, x + 40, y + 112, 46, 46);
-    }
+    // Corpo, balançando levemente a partir da ponta do rabo
+    ctx.translate(x, y);
+    ctx.rotate(balanco);
+    ctx.drawImage(sprite, -pose.rabo, 0);
 
     // Balão "Aaah!"
     if (assustado) {
-      const bx = x + 95, by = y + 60;
+      const bx = 140, by = 120, CONTORNO = "#3d220e";
+      ctx.rotate(-balanco);
       ctx.fillStyle = "#fff"; ctx.strokeStyle = CONTORNO; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.ellipse(bx, by, 52, 32, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(bx - 40, by + 16); ctx.lineTo(bx - 62, by + 36); ctx.lineTo(bx - 26, by + 26); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -482,18 +414,6 @@
       ctx.fillText("Aaah!", bx, by + 1);
     }
     ctx.restore();
-  }
-
-  function membro(x0, y0, cx, cy, x1, y1, cor, contorno) {
-    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(cx, cy, x1, y1);
-    ctx.strokeStyle = contorno; ctx.lineWidth = 13; ctx.stroke();
-    ctx.strokeStyle = cor; ctx.lineWidth = 8; ctx.stroke();
-  }
-
-  function elipse(x, y, rx, ry, cor, contorno, lw = 2.5) {
-    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
-    if (cor) { ctx.fillStyle = cor; ctx.fill(); }
-    if (contorno) { ctx.strokeStyle = contorno; ctx.lineWidth = lw; ctx.stroke(); }
   }
 
   function desenharHUD() {
@@ -638,7 +558,7 @@
         for (const [nome, b] of Object.entries(TOQUE)) {
           if (Math.hypot(p.x - b.x, p.y - b.y) <= b.r + 20) acao = nome;
         }
-        if (!acao && e.pointerType !== "mouse") acao = p.y < estado.macacoY + 80 * ESCALA ? "subir" : "descer";
+        if (!acao && e.pointerType !== "mouse") acao = p.y < estado.macacoY + 120 ? "subir" : "descer";
         if (acao) {
           ponteiros.set(e.pointerId, acao);
           toqueAtivo[acao] = true;
