@@ -20,21 +20,21 @@
   const Y_BANANAS = 815;               // posição em que as mãos alcançam as bananas
   const VELOCIDADE_MACACO = 320;       // px/s
   const VIDAS_INICIAIS = 3;
-  const VERSAO = "3";                 // mude ao trocar imagens (evita cache antigo no navegador)
+  const VERSAO = "4";                 // mude ao trocar imagens (evita cache antigo no navegador)
   const Y_ZONA_SEGURA = 470;           // os bichos nunca voam acima disso: o macaco parado no galho fica livre
   const DENSIDADE = 1.4;               // faixa de voo menor => intervalo maior, mantém a dificuldade de antes
   ctx.imageSmoothingQuality = "high";
 
-  // Macaco (sprite novo, guardado em 3x a resolução original para ficar nítido)
-  const ESCALA_SHHH = 1.25;            // tamanho do macaco na tela (1.25x o sprite original)
-  const SHHH_RABO = 40;                // coluna do rabo no sprite original (px)
-  // Pontos de colisão no sprite original (x, y a partir do canto superior esquerdo, r = raio)
+  // Macaco (imagens completas, sem fundo, usadas no tamanho original e reduzidas na tela)
+  const ESCALA_SHHH = 0.566;           // escala do sprite shhh na tela
+  const SHHH_RABO = 94.5;              // coluna do rabo no sprite shhh (px)
+  // Pontos de colisão no sprite shhh (x, y a partir do canto superior esquerdo, r = raio)
   const HITBOX_MACACO = [
-    { x: 14, y: 30,  r: 12 },  // pé esquerdo
-    { x: 91, y: 28,  r: 12 },  // pé direito
-    { x: 57, y: 56,  r: 22 },  // corpo
-    { x: 55, y: 100, r: 38 },  // cabeça
-    { x: 30, y: 136, r: 14 },  // mão
+    { x: 20,  y: 72,  r: 14 },  // mão esquerda
+    { x: 218, y: 70,  r: 14 },  // mão direita
+    { x: 95,  y: 120, r: 42 },  // corpo
+    { x: 100, y: 235, r: 58 },  // cabeça
+    { x: 82,  y: 318, r: 16 },  // dedo/mão
   ].map(p => ({ x: (p.x - SHHH_RABO) * ESCALA_SHHH, y: p.y * ESCALA_SHHH, r: p.r * ESCALA_SHHH }));
 
   // Áreas clicáveis (coordenadas da arte 768x1376)
@@ -387,14 +387,12 @@
   //   esc  = escala de desenho do sprite
   //   dy   = deslocamento vertical, para a cabeça ficar no mesmo lugar ao trocar de pose
   //   fatia (só no "shhh") = pedaço reto do rabo que é esticado do galho até o corpo
-  // Os sprites são guardados em 3x a resolução original (por isso a escala "tamanho / 3").
-  // As imagens de "banana" e "susto" vieram cortadas embaixo: o corte tem um degradê no alfa.
+  // Os sprites são recortes das imagens completas, alinhados para a cabeça ficar na mesma altura (dy = 0).
   const SPRITES_MACACO = {
-    shhh:   { img: "macacoShhh",   rabo: SHHH_RABO * 3, esc: ESCALA_SHHH / 3, dy: 0,
-              fatia: { x: SHHH_RABO * 3 - 15, y: 6, w: 30, h: 18 } },
-    // comBanana: a imagem veio cortada embaixo (sem a banana), então a banana é desenhada por cima do corte
-    banana: { img: "macacoBanana", rabo: 25 * 3, esc: 2.19 / 3, dy: -13, comBanana: true },
-    susto:  { img: "macacoSusto",  rabo: 43 * 3, esc: 1.67 / 3, dy: 5 },
+    shhh:   { img: "macacoShhh",   rabo: SHHH_RABO, esc: ESCALA_SHHH, dy: 0,
+              fatia: { x: 85, y: 4, w: 18, h: 22 }, larg: 10.2 },
+    banana: { img: "macacoBanana", rabo: 64.5, esc: 1.0, dy: 1,    larg: 9.5 },
+    susto:  { img: "macacoSusto",  rabo: 96,   esc: 0.72, dy: 24,  larg: 9.5 },
   };
 
   function desenharMacaco(x, y) {
@@ -406,9 +404,9 @@
     ctx.save();
     // Rabo: estica um pedaço reto do rabo do sprite shhh desde o nó do galho até o corpo
     const rs = SPRITES_MACACO.shhh, f = rs.fatia;
-    const comprimento = y + 6 - ANCORA.y;
+    const comprimento = y + pose.dy + 6 - ANCORA.y;
     if (comprimento > 0) {
-      const larg = f.w * rs.esc;
+      const larg = pose.larg;
       ctx.drawImage(img[rs.img], f.x, f.y, f.w, f.h, x - larg / 2, ANCORA.y, larg, comprimento);
     }
     // Corpo, balançando levemente a partir da ponta do rabo
@@ -420,13 +418,6 @@
     // O balão "Aaah!" já faz parte da imagem do susto
     ctx.drawImage(sprite, -pose.rabo, 0);
     ctx.restore();
-    if (pose.comBanana) {
-      ctx.save();
-      ctx.translate(0, 172);
-      ctx.rotate(0.7);
-      ctx.drawImage(img.banana, -40, -40, 80, 80);
-      ctx.restore();
-    }
     ctx.restore();
   }
 
