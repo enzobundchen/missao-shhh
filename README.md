@@ -65,8 +65,8 @@ missao-shhh/
     ├── game-over.jpg         # tela de derrota
     ├── vitoria.jpg           # tela de fase concluída
     ├── macaco-shhh.png       # macaco descendo (sem fundo, 3x a resolução)
-    ├── macaco-banana.png     # macaco com a banana
-    ├── macaco-susto.png      # macaco assustado
+    ├── macaco-banana.png     # macaco com a banana (imagem cortada embaixo, a banana é desenhada pelo código)
+    ├── macaco-susto.png      # macaco assustado (já com o balão "Aaah!")
     ├── passaro.png / abelha.png / borboleta.png  # bichos que voam (sem fundo, olham para a direita)
     ├── banana.png            # vida
     └── banana-descascada.png # vida perdida

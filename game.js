@@ -20,7 +20,7 @@
   const Y_BANANAS = 815;               // posição em que as mãos alcançam as bananas
   const VELOCIDADE_MACACO = 320;       // px/s
   const VIDAS_INICIAIS = 3;
-  const VERSAO = "2";                  // mude ao trocar imagens (evita cache antigo no navegador)
+  const VERSAO = "3";                 // mude ao trocar imagens (evita cache antigo no navegador)
   const Y_ZONA_SEGURA = 470;           // os bichos nunca voam acima disso: o macaco parado no galho fica livre
   const DENSIDADE = 1.4;               // faixa de voo menor => intervalo maior, mantém a dificuldade de antes
   ctx.imageSmoothingQuality = "high";
@@ -385,14 +385,16 @@
   // Macaquinho. Cada pose tem:
   //   rabo = coluna (no sprite) onde fica o centro do rabo, usada para alinhar no nó do galho
   //   esc  = escala de desenho do sprite
+  //   dy   = deslocamento vertical, para a cabeça ficar no mesmo lugar ao trocar de pose
   //   fatia (só no "shhh") = pedaço reto do rabo que é esticado do galho até o corpo
-  // O sprite "shhh" é novo (3x a resolução original, por isso a escala ESCALA_SHHH / 3).
-  // "banana" e "susto" ainda são os recortes antigos.
+  // Os sprites são guardados em 3x a resolução original (por isso a escala "tamanho / 3").
+  // As imagens de "banana" e "susto" vieram cortadas embaixo: o corte tem um degradê no alfa.
   const SPRITES_MACACO = {
-    shhh:   { img: "macacoShhh",   rabo: SHHH_RABO * 3, esc: ESCALA_SHHH / 3,
+    shhh:   { img: "macacoShhh",   rabo: SHHH_RABO * 3, esc: ESCALA_SHHH / 3, dy: 0,
               fatia: { x: SHHH_RABO * 3 - 15, y: 6, w: 30, h: 18 } },
-    banana: { img: "macacoBanana", rabo: 58,   esc: 1 },
-    susto:  { img: "macacoSusto",  rabo: 82.5, esc: 1 },
+    // comBanana: a imagem veio cortada embaixo (sem a banana), então a banana é desenhada por cima do corte
+    banana: { img: "macacoBanana", rabo: 25 * 3, esc: 2.19 / 3, dy: -13, comBanana: true },
+    susto:  { img: "macacoSusto",  rabo: 43 * 3, esc: 1.67 / 3, dy: 5 },
   };
 
   function desenharMacaco(x, y) {
@@ -413,21 +415,17 @@
     ctx.translate(x, y);
     ctx.rotate(balanco);
     ctx.save();
+    ctx.translate(0, pose.dy);
     ctx.scale(pose.esc, pose.esc);
+    // O balão "Aaah!" já faz parte da imagem do susto
     ctx.drawImage(sprite, -pose.rabo, 0);
     ctx.restore();
-
-    // Balão "Aaah!"
-    if (assustado) {
-      const bx = 140, by = 120, CONTORNO = "#3d220e";
-      ctx.rotate(-balanco);
-      ctx.fillStyle = "#fff"; ctx.strokeStyle = CONTORNO; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.ellipse(bx, by, 52, 32, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(bx - 40, by + 16); ctx.lineTo(bx - 62, by + 36); ctx.lineTo(bx - 26, by + 26); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#fff"; ctx.fillRect(bx - 42, by + 14, 20, 10);
-      ctx.fillStyle = "#2a1608"; ctx.font = "bold 28px 'Comic Sans MS', 'Trebuchet MS', sans-serif";
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText("Aaah!", bx, by + 1);
+    if (pose.comBanana) {
+      ctx.save();
+      ctx.translate(0, 172);
+      ctx.rotate(0.7);
+      ctx.drawImage(img.banana, -40, -40, 80, 80);
+      ctx.restore();
     }
     ctx.restore();
   }
