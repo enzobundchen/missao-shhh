@@ -15,7 +15,7 @@ Ajude o macaquinho a descer pelo rabo e roubar uma banana do gorila **sem acord�
 | Pausar | `P` ou `Esc` | — |
 
 - **Objetivo:** roubar uma banana do gorila sem acordá-lo. Desça pelo rabo e **chegue até o gorila sem encostar em nenhum animal** para vencer a fase.
-- Evite **pássaros, abelhas, borboletas e lagartas**. Se um deles encostar no macaquinho, ele grita "Aaah!", **o gorila acorda** e você **perde uma vida**. O macaquinho volta para o galho e recomeça a descida.
+- Evite **pássaros, abelhas e borboletas**. Se um deles encostar no macaquinho, ele grita "Aaah!", **o gorila acorda** e você **perde uma vida**. O macaquinho volta para o galho e recomeça a descida.
 - As vidas são **3 bananas** 🍌🍌🍌. A cada vida perdida, uma banana é **descascada**. Com as **3 bananas descascadas**, é **Game Over**.
 - A cada fase os bichos ficam mais rápidos e aparecem com mais frequência.
 - Pontos ao vencer a fase: 100 × fase + 50 por banana inteira restante. O recorde fica salvo no navegador.
@@ -64,6 +64,10 @@ missao-shhh/
     ├── gorila-bravo.png      # rosto do gorila acordado (sobreposto ao levar susto)
     ├── game-over.jpg         # tela de derrota
     ├── vitoria.jpg           # tela de fase concluída
+    ├── macaco-shhh.png       # macaco descendo (sem fundo, 3x a resolução)
+    ├── macaco-banana.png     # macaco com a banana
+    ├── macaco-susto.png      # macaco assustado
+    ├── passaro.png / abelha.png / borboleta.png  # bichos que voam (sem fundo, olham para a direita)
     ├── banana.png            # vida
     └── banana-descascada.png # vida perdida
 ```
@@ -72,7 +76,9 @@ missao-shhh/
 
 - `VELOCIDADE_MACACO` — velocidade de subida/descida.
 - `VIDAS_INICIAIS` — quantidade de vidas.
-- `ESCALA` — tamanho do macaquinho.
+- `ESCALA_SHHH` — tamanho do macaquinho.
+- `Y_ZONA_SEGURA` — altura mínima de voo dos bichos (o macaco parado no galho nunca é atingido).
+- `VERSAO` — mude ao trocar imagens, para o navegador não usar o cache antigo.
 - `intervaloAnimais()` e `criarAnimal()` — dificuldade (frequência e velocidade dos bichos).
 - `BOTOES` — áreas clicáveis das telas, caso troque as imagens.
 

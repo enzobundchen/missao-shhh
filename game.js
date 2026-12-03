@@ -20,6 +20,22 @@
   const Y_BANANAS = 815;               // posição em que as mãos alcançam as bananas
   const VELOCIDADE_MACACO = 320;       // px/s
   const VIDAS_INICIAIS = 3;
+  const VERSAO = "2";                  // mude ao trocar imagens (evita cache antigo no navegador)
+  const Y_ZONA_SEGURA = 470;           // os bichos nunca voam acima disso: o macaco parado no galho fica livre
+  const DENSIDADE = 1.4;               // faixa de voo menor => intervalo maior, mantém a dificuldade de antes
+  ctx.imageSmoothingQuality = "high";
+
+  // Macaco (sprite novo, guardado em 3x a resolução original para ficar nítido)
+  const ESCALA_SHHH = 1.25;            // tamanho do macaco na tela (1.25x o sprite original)
+  const SHHH_RABO = 40;                // coluna do rabo no sprite original (px)
+  // Pontos de colisão no sprite original (x, y a partir do canto superior esquerdo, r = raio)
+  const HITBOX_MACACO = [
+    { x: 14, y: 30,  r: 12 },  // pé esquerdo
+    { x: 91, y: 28,  r: 12 },  // pé direito
+    { x: 57, y: 56,  r: 22 },  // corpo
+    { x: 55, y: 100, r: 38 },  // cabeça
+    { x: 30, y: 136, r: 14 },  // mão
+  ].map(p => ({ x: (p.x - SHHH_RABO) * ESCALA_SHHH, y: p.y * ESCALA_SHHH, r: p.r * ESCALA_SHHH }));
 
   // Áreas clicáveis (coordenadas da arte 768x1376)
   const BOTOES = {
@@ -50,6 +66,9 @@
     macacoShhh: "assets/macaco-shhh.png",
     macacoBanana: "assets/macaco-banana.png",
     macacoSusto: "assets/macaco-susto.png",
+    passaro: "assets/passaro.png",
+    abelha: "assets/abelha.png",
+    borboleta: "assets/borboleta.png",
   };
   const img = {};
 
@@ -59,7 +78,7 @@
         const i = new Image();
         i.onload = () => { img[nome] = i; ok(); };
         i.onerror = () => erro(new Error("Não carregou " + src));
-        i.src = src;
+        i.src = src + "?v=" + VERSAO;
       })
     );
     return Promise.all(promessas);
@@ -99,7 +118,6 @@
   // ---------- Estado do jogo ----------
   const estado = {
     tela: "carregando",   // carregando | menu | tutorial | jogo | gameover | vitoria
-    viuTutorial: false,
     fase: 1,
     pontos: 0,
     recorde: lerRecorde(),
@@ -163,22 +181,24 @@
   }
 
   // ---------- Animais ----------
+  // Só bichos que voam. As imagens olham para a DIREITA. larg = largura na tela (px).
   const TIPOS = [
-    { emoji: "🐦", raio: 26, vel: 1.15, ondula: 10, freq: 3 },   // pássaro: rápido
-    { emoji: "🐝", raio: 20, vel: 1.0,  ondula: 28, freq: 7 },   // abelha: zigue-zague
-    { emoji: "🦋", raio: 22, vel: 0.75, ondula: 40, freq: 2.5 }, // borboleta: lenta, ondula muito
-    { emoji: "🐛", raio: 20, vel: 0.55, ondula: 4,  freq: 4 },   // lagarta (pendurada no fio)
+    { img: "passaro",   larg: 66, raio: 26, vel: 1.15, ondula: 10, freq: 3 },   // pássaro: rápido
+    { img: "abelha",    larg: 42, raio: 20, vel: 1.0,  ondula: 28, freq: 7 },   // abelha: zigue-zague
+    { img: "borboleta", larg: 42, raio: 22, vel: 0.75, ondula: 40, freq: 2.5 }, // borboleta: lenta, ondula muito
   ];
 
   function criarAnimal() {
     const f = estado.fase;
-    const tipo = TIPOS[Math.floor(Math.random() * (f >= 2 ? 4 : 3))];
+    const tipo = TIPOS[Math.floor(Math.random() * TIPOS.length)];
     const daEsquerda = Math.random() < 0.5;
     const base = 150 + f * 22 + Math.random() * 70;
+    // Faixa de voo: começa abaixo do macaco parado no galho (descontada a ondulação do bicho)
+    const yMin = Y_ZONA_SEGURA + tipo.ondula;
     estado.animais.push({
       tipo,
       x: daEsquerda ? -40 : W + 40,
-      yBase: 270 + Math.random() * 700,
+      yBase: yMin + Math.random() * (970 - yMin),
       y: 0,
       dir: daEsquerda ? 1 : -1,
       vel: base * tipo.vel,
@@ -187,7 +207,7 @@
   }
 
   function intervaloAnimais() {
-    return Math.max(0.38, 1.35 - estado.fase * 0.11) * (0.7 + Math.random() * 0.6);
+    return Math.max(0.38, 1.35 - estado.fase * 0.11) * (0.7 + Math.random() * 0.6) * DENSIDADE;
   }
 
   // ---------- Atualização ----------
@@ -248,13 +268,7 @@
 
     // Colisão
     if (estado.tempoInvencivel <= 0 && !estado.recuando) {
-      const partes = [
-        { x: MACACO_X - 36, y: estado.macacoY + 30,  r: 18 },  // pé esquerdo
-        { x: MACACO_X + 36, y: estado.macacoY + 30,  r: 18 },  // pé direito
-        { x: MACACO_X,      y: estado.macacoY + 80,  r: 28 },  // corpo
-        { x: MACACO_X,      y: estado.macacoY + 150, r: 44 },  // cabeça
-        { x: MACACO_X - 20, y: estado.macacoY + 195, r: 20 },  // mão
-      ];
+      const partes = HITBOX_MACACO.map(p => ({ x: MACACO_X + p.x, y: estado.macacoY + p.y, r: p.r }));
       for (const a of estado.animais) {
         if (partes.some(p => Math.hypot(p.x - a.x, p.y - a.y) < p.r + a.tipo.raio * 0.85)) {
           levarSusto();
@@ -358,29 +372,27 @@
   }
 
   function desenharAnimal(a) {
+    const im = img[a.tipo.img];
+    const w = a.tipo.larg, h = w * im.height / im.width;
     ctx.save();
     ctx.translate(a.x, a.y);
-    // Os emojis olham para a esquerda; espelha quando vai para a direita
-    if (a.dir > 0) ctx.scale(-1, 1);
-    if (a.tipo.emoji === "🐛") {
-      // fiozinho de seda da lagarta
-      ctx.strokeStyle = "rgba(255,255,255,0.6)";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(0, -60); ctx.stroke();
-    }
-    ctx.font = `${a.tipo.raio * 2.3}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(a.tipo.emoji, 0, 0);
+    // As imagens olham para a direita; espelha quando o bicho vai para a esquerda
+    if (a.dir < 0) ctx.scale(-1, 1);
+    ctx.drawImage(im, -w / 2, -h / 2, w, h);
     ctx.restore();
   }
 
-  // Macaquinho: sprites recortados da própria arte do jogo.
-  // "rabo" = coluna (no sprite) onde fica o centro do rabo, usada para alinhar no nó do galho.
+  // Macaquinho. Cada pose tem:
+  //   rabo = coluna (no sprite) onde fica o centro do rabo, usada para alinhar no nó do galho
+  //   esc  = escala de desenho do sprite
+  //   fatia (só no "shhh") = pedaço reto do rabo que é esticado do galho até o corpo
+  // O sprite "shhh" é novo (3x a resolução original, por isso a escala ESCALA_SHHH / 3).
+  // "banana" e "susto" ainda são os recortes antigos.
   const SPRITES_MACACO = {
-    shhh:   { img: "macacoShhh",   rabo: 58.5 },
-    banana: { img: "macacoBanana", rabo: 58 },
-    susto:  { img: "macacoSusto",  rabo: 82.5 },
+    shhh:   { img: "macacoShhh",   rabo: SHHH_RABO * 3, esc: ESCALA_SHHH / 3,
+              fatia: { x: SHHH_RABO * 3 - 15, y: 6, w: 30, h: 18 } },
+    banana: { img: "macacoBanana", rabo: 58,   esc: 1 },
+    susto:  { img: "macacoSusto",  rabo: 82.5, esc: 1 },
   };
 
   function desenharMacaco(x, y) {
@@ -390,16 +402,20 @@
     const balanco = assustado ? Math.sin(estado.t * 40) * 0.06 : Math.sin(estado.t * 2) * 0.03;
 
     ctx.save();
-    // Rabo: estica um pedaço do rabo do próprio sprite desde o nó do galho até o corpo
-    const rs = img.macacoShhh;
+    // Rabo: estica um pedaço reto do rabo do sprite shhh desde o nó do galho até o corpo
+    const rs = SPRITES_MACACO.shhh, f = rs.fatia;
     const comprimento = y + 6 - ANCORA.y;
     if (comprimento > 0) {
-      ctx.drawImage(rs, 50, 4, 17, 6, x - 8.5, ANCORA.y, 17, comprimento);
+      const larg = f.w * rs.esc;
+      ctx.drawImage(img[rs.img], f.x, f.y, f.w, f.h, x - larg / 2, ANCORA.y, larg, comprimento);
     }
     // Corpo, balançando levemente a partir da ponta do rabo
     ctx.translate(x, y);
     ctx.rotate(balanco);
+    ctx.save();
+    ctx.scale(pose.esc, pose.esc);
     ctx.drawImage(sprite, -pose.rabo, 0);
+    ctx.restore();
 
     // Balão "Aaah!"
     if (assustado) {
@@ -502,7 +518,7 @@
     if (k === "Enter" || k === " ") {
       e.preventDefault();
       if (estado.tela === "menu") irParaJogo();
-      else if (estado.tela === "tutorial") { som.clique(); estado.viuTutorial = true; novoJogo(); }
+      else if (estado.tela === "tutorial") { som.clique(); novoJogo(); }
       else if (estado.tela === "gameover") { som.clique(); novoJogo(); }
       else if (estado.tela === "vitoria") { som.clique(); estado.fase++; iniciarFase(); }
     }
@@ -525,10 +541,11 @@
   }
   const dentro = (p, b) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
 
+  // Sempre que o jogador sai do menu com "JOGAR", as instruções aparecem de novo
+  // (inclusive depois de "Voltar ao menu"). "Tentar de novo" e "Próxima fase" não passam pelo menu.
   function irParaJogo() {
     som.clique();
-    if (estado.viuTutorial) novoJogo();
-    else estado.tela = "tutorial";
+    estado.tela = "tutorial";
   }
 
   const ponteiros = new Map(); // id -> "subir" | "descer"
@@ -541,7 +558,7 @@
         if (dentro(p, BOTOES.menu.jogar)) irParaJogo();
         break;
       case "tutorial":
-        if (dentro(p, BOTOES.tutorial.pronto)) { som.clique(); estado.viuTutorial = true; novoJogo(); }
+        if (dentro(p, BOTOES.tutorial.pronto)) { som.clique(); novoJogo(); }
         break;
       case "gameover":
         if (dentro(p, BOTOES.gameover.tentar)) { som.clique(); novoJogo(); }
